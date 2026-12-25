@@ -667,7 +667,7 @@
 
   <!-- SKRIP UTAMA APLIKASI -->
   <script>
-    const STORAGE_KEY = 'temon_store_clean_v11';
+    const STORAGE_KEY = 'temon_store_clean_v12';
     const DEFAULT_STATE = {
       ceo: { username: 'admin', password: 'temon123' },
       catalog: [],
@@ -693,8 +693,13 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return cloneDefault();
         const p = JSON.parse(raw);
+        const ceo = p.ceo || { username: 'admin', password: 'temon123' };
+        // Perbaiki otomatis jika masih ada typo lama 'temom123'
+        if (ceo.password === 'temom123') {
+          ceo.password = 'temon123';
+        }
         return {
-          ceo: p.ceo || { username: 'admin', password: 'temon123' },
+          ceo: ceo,
           catalog: Array.isArray(p.catalog) ? p.catalog : [],
           stock: p.stock && typeof p.stock === 'object' ? p.stock : {},
           distributors: Array.isArray(p.distributors) ? p.distributors : [],
@@ -1707,26 +1712,31 @@
     });
   </script>
 
-  <!-- INISIALISASI FIREBASE (TERPISAH & RAPI) -->
+  <!-- INISIALISASI FIREBASE (TERPISAH & AMAN DENGAN TRY/CATCH) -->
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-    import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js";
-    import { getFirestore, collection, addDoc } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+    try {
+      const [{ initializeApp }, { getAnalytics }, { getFirestore }] = await Promise.all([
+        import("https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js"),
+        import("https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js"),
+        import("https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js")
+      ]);
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyC4LG1O-E0vEj8ulma-6Nz-M14q3Y9cGDM",
-      authDomain: "temon-store.firebaseapp.com",
-      projectId: "temon-store",
-      storageBucket: "temon-store.firebasestorage.app",
-      messagingSenderId: "480845883451",
-      appId: "1:480845883451:web:242fc48fc3e37c9555541e",
-      measurementId: "G-LNK0E7GSWG"
-    };
+      const firebaseConfig = {
+        apiKey: "AIzaSyC4LG1O-E0vEj8ulma-6Nz-M14q3Y9cGDM",
+        authDomain: "temon-store.firebaseapp.com",
+        projectId: "temon-store",
+        storageBucket: "temon-store.firebasestorage.app",
+        messagingSenderId: "480845883451",
+        appId: "1:480845883451:web:242fc48fc3e37c9555541e",
+        measurementId: "G-LNK0E7GSWG"
+      };
 
-    const app = initializeApp(firebaseConfig);
-    const analytics = getAnalytics(app);
-    const db = getFirestore(app);
-    window.firebaseDb = db;
+      const app = initializeApp(firebaseConfig);
+      getAnalytics(app);
+      window.firebaseDb = getFirestore(app);
+    } catch (err) {
+      // Aman diabaikan jika offline atau Firebase diblokir agar aplikasi tetap berjalan mulus
+    }
   </script>
 </body>
 </html>
